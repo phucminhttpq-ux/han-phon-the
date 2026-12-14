@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Học Chữ Hán Phồn Thể</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1e5631">
+  <style>
+    :root { --primary: #1e5631; --bg: #f4f6f4; --card: #ffffff; --text: #1f2937; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 75px; }
+    header { background: var(--primary); color: #fff; padding: 16px; text-align: center; font-weight: 700; font-size: 18px; position: sticky; top: 0; z-index: 10; }
+    .container { max-width: 540px; margin: 0 auto; padding: 16px; }
+    
+    /* Chọn bài học */
+    .lesson-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; }
+    .lesson-btn { padding: 8px 14px; border-radius: 20px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; white-space: nowrap; font-weight: 600; }
+    .lesson-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Thẻ Flashcard */
+    .flashcard { background: var(--card); border-radius: 16px; padding: 28px 20px; min-height: 290px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.15s; margin-top: 8px; }
+    .flashcard:active { transform: scale(0.98); }
+    .hanzi-big { font-size: 84px; font-weight: 500; line-height: 1.2; margin-bottom: 12px; color: #111827; }
+    .hint { font-size: 13px; color: #6b7280; }
+    .back-info { width: 100%; }
+    .pinyin { font-size: 22px; color: var(--primary); font-weight: 700; }
+    .hanviet { font-size: 15px; font-weight: 700; color: #b45309; margin: 4px 0 10px; letter-spacing: 0.5px; }
+    .meaning { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+    .meta { font-size: 13px; color: #4b5563; background: #f3f4f6; padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; }
+    .example { font-size: 14px; color: #374151; }
+
+    /* Nút điều khiển */
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .btn { padding: 13px; border: none; border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; }
+    .btn-next { background: #e5e7eb; color: #1f2937; }
+    .btn-learned { background: var(--primary); color: #fff; }
+    .progress-text { text-align: center; margin-top: 12px; font-size: 13px; color: #4b5563; }
+
+    /* Tra từ điển */
+    .search-box { width: 100%; padding: 13px 16px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 16px; margin-bottom: 14px; outline: none; }
+    .search-box:focus { border-color: var(--primary); }
+    .dict-item { background: #fff; padding: 14px 16px; border-radius: 12px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); display: flex; gap: 16px; align-items: center; }
+    .dict-char { font-size: 42px; min-width: 56px; text-align: center; color: #111827; }
+    .dict-detail h4 { font-size: 16px; color: var(--primary); }
+    .dict-detail p { font-size: 14px; color: #374151; margin-top: 3px; }
+    .dict-detail small { font-size: 12px; color: #6b7280; }
+
+    /* Thanh điều hướng dưới cùng */
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e5e7eb; display: flex; height: 64px; }
+    nav button { flex: 1; border: none; background: none; font-size: 14px; font-weight: 600; color: #6b7280; cursor: pointer; }
+    nav button.active { color: var(--primary); border-top: 3px solid var(--primary); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<header>Hán Tự Phồn Thể</header>
+
+<div class="container">
+  <!-- TAB 1: HỌC THEO BÀI -->
+  <div id="tab-learn">
+    <div class="lesson-bar" id="lesson-bar"></div>
+    <div class="flashcard" id="flashcard" onclick="flipCard()">
+      <div id="card-front">
+        <div class="hanzi-big" id="front-hanzi">學</div>
+        <div class="hint">Chạm vào thẻ để xem âm & nghĩa</div>
+      </div>
+      <div id="card-back" class="back-info hidden">
+        <div class="hanzi-big" style="font-size: 52px;" id="back-hanzi">學</div>
+        <div class="pinyin" id="back-pinyin">xué (ㄒㄩㄝˊ)</div>
+        <div class="hanviet" id="back-hanviet">HỌC</div>
+        <div class="meaning" id="back-meaning">Học tập, nghiên cứu</div>
+        <div class="meta" id="back-radical">Bộ Tử (子) · 16 nét</div>
+        <div class="example" id="back-example">學習 (xuéxí): học tập</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-next" onclick="nextCard()">Thẻ tiếp theo →</button>
+      <button class="btn btn-learned" onclick="markLearned()">✓ Đã thuộc</button>
+    </div>
+    <div class="progress-text" id="progress-text"></div>
+  </div>
+
+  <!-- TAB 2: TRA TỪ ĐIỂN -->
+  <div id="tab-dict" class="hidden">
+    <input type="text" class="search-box" id="search-input" placeholder="Nhập chữ Hán, Pinyin, Hán Việt hoặc nghĩa..." oninput="renderDictionary()">
+    <div id="dict-list"></div>
+  </div>
+</div>
+
+<nav>
+  <button id="nav-learn" class="active" onclick="switchTab('learn')">📖 Học theo bài</button>
+  <button id="nav-dict" onclick="switchTab('dict')">🔍 Tra từ điển</button>
+</nav>
+
+<script>
+  // DỮ LIỆU TỪ VỰNG PHỒN THỂ (Bạn có thể thêm bao nhiêu từ/bài tùy thích vào đây)
+  const VOCAB_DATA = [
+    { id: 1, lesson: 1, hanzi: "學", pinyin: "xué (ㄒㄩㄝˊ)", hanviet: "HỌC", meaning: "Học tập, kiến thức", radical: "Bộ Tử (子) · 16 nét", example: "學習 (xuéxí): học tập" },
+    { id: 2, lesson: 1, hanzi: "國", pinyin: "guó (ㄍㄨㄛˊ)", hanviet: "QUỐC", meaning: "Đất nước, quốc gia", radical: "Bộ Vi (囗) · 11 nét", example: "國家 (guójiā): quốc gia" },
+    { id: 3, lesson: 1, hanzi: "語", pinyin: "yǔ (ㄩˇ)", hanviet: "NGỮ", meaning: "Ngôn ngữ, lời nói", radical: "Bộ Ngôn (言) · 14 nét", example: "華語 (Huáyǔ): tiếng Hoa" },
+    { id: 4, lesson: 1, hanzi: "愛", pinyin: "ài (ㄞˋ)", hanviet: "ÁI", meaning: "Yêu thương, yêu thích", radical: "Bộ Tâm (心) · 13 nét", example: "愛好 (àihào): sở thích" },
+    { id: 5, lesson: 2, hanzi: "書", pinyin: "shū (ㄕㄨ)", hanviet: "THƯ", meaning: "Sách vở, thư từ", radical: "Bộ Viết (曰) · 10 nét", example: "看書 (kànshū): đọc sách" },
+    { id: 6, lesson: 2, hanzi: "聽", pinyin: "tīng (ㄊㄧㄥ)", hanviet: "THÍNH", meaning: "Nghe, lắng nghe", radical: "Bộ Nhĩ (耳) · 22 nét", example: "聽音樂 (tīng yīnyuè): nghe nhạc" },
+    { id: 7, lesson: 2, hanzi: "寫", pinyin: "xiě (ㄒㄧㄝˇ)", hanviet: "TẢ", meaning: "Viết, miêu tả", radical: "Bộ Miên (宀) · 15 nét", example: "寫字 (xiězì): viết chữ" },
+    { id: 8, lesson: 2, hanzi: "體", pinyin: "tǐ (ㄊㄧˇ)", hanviet: "THỂ", meaning: "Cơ thể, thể thức", radical: "Bộ Cốt (骨) · 23 nét", example: "繁體字 (fántǐzì): chữ Phồn thể" }
+  ];
+
+  let currentLesson = 1;
+  let currentIndex = 0;
+  let isFlipped = false;
+  let learnedIds = JSON.parse(localStorage.getItem('learned_trad_hanzi') || '[]');
+
+  function getLessonWords() {
+    return VOCAB_DATA.filter(w => w.lesson === currentLesson);
+  }
+
+  function renderLessons() {
+    const lessons = [...new Set(VOCAB_DATA.map(w => w.lesson))];
+    const bar = document.getElementById('lesson-bar');
+    bar.innerHTML = lessons.map(l => `
+      <button class="lesson-btn ${l === currentLesson ? 'active' : ''}" onclick="selectLesson(${l})">
+        Bài ${l}
+      </button>
+    `).join('');
+  }
+
+  function selectLesson(lessonNum) {
+    currentLesson = lessonNum;
+    currentIndex = 0;
+    isFlipped = false;
+    renderLessons();
+    renderCard();
+  }
+
+  function renderCard() {
+    const words = getLessonWords();
+    const word = words[currentIndex];
+    document.getElementById('front-hanzi').innerText = word.hanzi;
+    document.getElementById('back-hanzi').innerText = word.hanzi;
+    document.getElementById('back-pinyin').innerText = word.pinyin;
+    document.getElementById('back-hanviet').innerText = word.hanviet;
+    document.getElementById('back-meaning').innerText = word.meaning;
+    document.getElementById('back-radical').innerText = word.radical;
+    document.getElementById('back-example').innerText = word.example;
+
+    document.getElementById('card-front').classList.toggle('hidden', isFlipped);
+    document.getElementById('card-back').classList.toggle('hidden', !isFlipped);
+
+    const learnedInLesson = words.filter(w => learnedIds.includes(w.id)).length;
+    document.getElementById('progress-text').innerText = 
+      `Thẻ ${currentIndex + 1}/${words.length} · Đã thuộc bài này: ${learnedInLesson}/${words.length} từ`;
+  }
+
+  function flipCard() {
+    isFlipped = !isFlipped;
+    renderCard();
+  }
+
+  function nextCard() {
+    const words = getLessonWords();
+    currentIndex = (currentIndex + 1) % words.length;
+    isFlipped = false;
+    renderCard();
+  }
+
+  function markLearned() {
+    const words = getLessonWords();
+    const word = words[currentIndex];
+    if (!learnedIds.includes(word.id)) {
+      learnedIds.push(word.id);
+      localStorage.setItem('learned_trad_hanzi', JSON.stringify(learnedIds));
+    }
+    nextCard();
+  }
+
+  function renderDictionary() {
+    const kw = document.getElementById('search-input').value.trim().toLowerCase();
+    const filtered = VOCAB_DATA.filter(w =>
+      w.hanzi.includes(kw) ||
+      w.pinyin.toLowerCase().includes(kw) ||
+      w.hanviet.toLowerCase().includes(kw) ||
+      w.meaning.toLowerCase().includes(kw)
+    );
+    document.getElementById('dict-list').innerHTML = filtered.map(w => `
+      <div class="dict-item">
+        <div class="dict-char">${w.hanzi}</div>
+        <div class="dict-detail">
+          <h4>${w.pinyin} · <span style="color:#b45309">${w.hanviet}</span></h4>
+          <p><strong>${w.meaning}</strong></p>
+          <small>${w.radical} | VD: ${w.example}</small>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function switchTab(tab) {
+    document.getElementById('tab-learn').classList.toggle('hidden', tab !== 'learn');
+    document.getElementById('tab-dict').classList.toggle('hidden', tab !== 'dict');
+    document.getElementById('nav-learn').classList.toggle('active', tab === 'learn');
+    document.getElementById('nav-dict').classList.toggle('active', tab === 'dict');
+    if (tab === 'dict') renderDictionary();
+  }
+
+  // Khởi chạy
+  renderLessons();
+  renderCard();
+
+  // Đăng ký PWA Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+  }
+</script>
+</body>
+</html>
